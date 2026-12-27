@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {validateBank,summary,pickQuestion,DAY,makeCalendar,reviewFocus,sessionResult} from '../src/core.mjs';
+import {validateBank,validateAssessment,assessmentResult,summary,pickQuestion,DAY,makeCalendar,reviewFocus,sessionResult} from '../src/core.mjs';
 const bank=JSON.parse(await readFile(new URL('../data/reasoning.json',import.meta.url),'utf8'));
 const now=1800000000000;
 const attempt=(q,extra={})=>({bankId:bank.id,questionId:q.id,topic:q.topic,correct:true,confidence:'sure',at:now,...extra});
-test('bundled bank has 24 valid original questions with explanations',()=>{assert.equal(validateBank(bank).questions.length,24);});
-test('empty progress is 0, not a fabricated placement score',()=>{const s=summary(bank,[],now);assert.equal(s.level,0);assert.equal(s.coverage,0);assert.equal(s.advancedUnlocked,false);});
-test('correct guessing is not mastery',()=>{const s=summary(bank,bank.questions.map(q=>attempt(q,{confidence:'guess'})),now);assert.equal(s.base,30);assert.equal(s.advancedUnlocked,false);});
+test('bundled bank has 32 valid original questions with explanations',()=>{assert.equal(validateBank(bank).questions.length,32);});
+test('empty progress is pending, not a fabricated placement score',()=>{const s=summary(bank,[],now);assert.equal(s.level,null);assert.equal(s.coverage,0);assert.equal(s.advancedUnlocked,false);});
+test('correct guessing is not mastery',()=>{const s=summary(bank,bank.questions.map(q=>attempt(q,{confidence:'guess'})),now);assert.equal(s.base,25);assert.equal(s.advancedUnlocked,false);});
 test('one perfect pass reaches 80, not stable mastery',()=>{assert.equal(summary(bank,bank.questions.map(q=>attempt(q)),now).base,80);});
 test('repeated same-day success cannot unlock advanced stage',()=>{const a=bank.questions.flatMap(q=>[attempt(q,{at:now-1000}),attempt(q)]);assert.equal(summary(bank,a,now).base,80);});
 test('delayed confident recall of all core questions unlocks advanced at 100',()=>{const qs=bank.questions.filter(q=>bank.topics.find(t=>t.id===q.topic).stage==='core'),a=qs.flatMap(q=>[attempt(q,{at:now-DAY}),attempt(q)]);const s=summary(bank,a,now);assert.equal(s.base,100);assert.equal(s.level,100);assert.equal(s.advancedUnlocked,true);});
@@ -15,7 +15,7 @@ test('200 requires evidence across core AND advanced content',()=>{const a=bank.
 test('stale knowledge loses strength rather than staying at 200 forever',()=>{const a=bank.questions.flatMap(q=>[attempt(q,{at:now-DAY}),attempt(q)]);assert.ok(summary(bank,a,now+40*DAY).level<100);});
 test('latest wrong answer overrides prior correct answers',()=>{const q=bank.questions[0],a=[attempt(q,{at:now-DAY}),attempt(q,{correct:false})];assert.equal(summary(bank,a,now).topics[0].score,0);assert.equal(summary(bank,a,now).topics[0].misconceptions,1);});
 test('other bank attempts never affect the score',()=>{const a=bank.questions.map(q=>attempt(q,{bankId:'other'}));assert.equal(summary(bank,a,now).base,0);});
-test('adaptive sampling avoids repeats and respects stage',()=>{const seen=[];for(let i=0;i<16;i++){const q=pickQuestion(bank,[],seen,{now,rng:()=>0});assert.ok(q);assert.equal(bank.topics.find(t=>t.id===q.topic).stage,'core');assert.ok(!seen.includes(q.id));seen.push(q.id);}assert.equal(pickQuestion(bank,[],seen,{now}),null);});
+test('adaptive sampling avoids repeats and respects stage',()=>{const seen=[];for(let i=0;i<24;i++){const q=pickQuestion(bank,[],seen,{now,rng:()=>0});assert.ok(q);assert.equal(bank.topics.find(t=>t.id===q.topic).stage,'core');assert.ok(!seen.includes(q.id));seen.push(q.id);}assert.equal(pickQuestion(bank,[],seen,{now}),null);});
 test('a tagged reflection gives its topic priority',()=>{assert.equal(pickQuestion(bank,[],[],{now,focus:['decisions'],rng:()=>0}).topic,'decisions');});
 test('focus extraction stays inside current bank and deduplicates',()=>{assert.deepEqual(reviewFocus([{bankId:bank.id,focus:['evidence','evidence']},{bankId:'other',focus:['bias']}],bank.id),['evidence']);});
 test('unanswered questions are included in session denominator',()=>{assert.deepEqual(sessionResult([{correct:true},{correct:false}],4),{correct:1,answered:2,total:4,accuracy:25});});
@@ -23,3 +23,24 @@ test('schema rejects missing option rationale and invalid answer',()=>{let b=str
 test('schema rejects duplicate ids and orphan topics',()=>{let b=structuredClone(bank);b.questions[1].id=b.questions[0].id;assert.throws(()=>validateBank(b));b=structuredClone(bank);b.questions[0].topic='missing';assert.throws(()=>validateBank(b));});
 test('calendar schedules next local occurrence with daily alarm',()=>{const ics=makeCalendar({time:'08:30',minutes:20},new Date(2026,11,26,10,0));assert.match(ics,/DTSTART:20261227T083000/);assert.match(ics,/RRULE:FREQ=DAILY/);assert.match(ics,/BEGIN:VALARM/);assert.match(ics,/DURATION:PT20M/);assert.ok(ics.endsWith('\r\n'));});
 test('calendar validates time and duration',()=>{assert.throws(()=>makeCalendar({time:'25:00',minutes:20}));assert.throws(()=>makeCalendar({time:'20:00',minutes:-2}));});
+
+const core=bank.questions.filter(q=>bank.topics.find(t=>t.id===q.topic).stage==='core');
+const hold=JSON.parse(await readFile(new URL('../data/readiness.json',import.meta.url),'utf8'));
+test('short 75% session leaves mastery pending, with separate coverage',()=>{const a=core.filter((q,i)=>i%6===0).map((q,i)=>attempt(q,{correct:i!==1,confidence:i===0?'guess':'sure'}));const s=summary(bank,a,now);assert.equal(s.coverage,17);assert.equal(s.level,null);assert.equal(sessionResult(a,4).accuracy,75);});
+test('coverage gate requires evidence across every core topic',()=>{const a=core.filter(q=>q.topic!=='learning').map(q=>attempt(q));const s=summary(bank,a,now);assert.equal(s.coverage,75);assert.equal(s.level,null);assert.equal(s.ready,false);});
+test('unseen questions affect coverage, not observed accuracy',()=>{const a=core.filter((q,i)=>i%6<4).map(q=>attempt(q));const s=summary(bank,a,now);assert.equal(s.coverage,67);assert.equal(s.level,80);assert.equal(s.ready,true);assert.equal(s.advancedUnlocked,false);});
+test('same item repeated after delay cannot establish transfer',()=>{const q=core[0];const s=summary(bank,[attempt(q,{at:now-DAY}),attempt(q)],now);assert.equal(s.topics[0].score,80);});
+test('a fresh parallel item is prioritized after correct guessing',()=>{const q=core[0],next=pickQuestion(bank,[attempt(q,{confidence:'guess'})],[],{now,focus:[q.topic],rng:()=>0});assert.notEqual(next.id,q.id);assert.equal(next.concept,q.concept);});
+test('a different confident item after a day proves bounded transfer',()=>{const q=core[0],other=core.find(x=>x.concept===q.concept&&x.id!==q.id);const s=summary(bank,[attempt(q,{at:now-DAY}),attempt(other)],now);assert.equal(s.topics[0].score,90);});
+test('practice and holdout are distinct; all four skills are covered',()=>{assert.equal(validateAssessment(hold,bank).questions.length,12);assert.equal(new Set(hold.questions.map(q=>q.skill)).size,4);assert.equal(new Set(core.map(q=>q.skill)).size,4);});
+test('reject holdout that reuses practice item, even with changed ID',()=>{const broken=structuredClone(hold);broken.questions[0].prompt=bank.questions[0].prompt;assert.throws(()=>validateAssessment(broken,bank));});
+test('assessment uses planned denominator, reports by skill and topic',()=>{const q=hold.questions[0];const r=assessmentResult(hold.questions,[{questionId:q.id,selected:q.answer}]);assert.equal(r.correct,1);assert.equal(r.total,12);assert.equal(r.accuracy,8);assert.equal(r.skills.reduce((n,t)=>n+t.total,0),12);assert.equal(r.topics.reduce((n,t)=>n+t.total,0),12);});
+test('old bank retains its own history, not the new bank score',async()=>{const old=validateBank(JSON.parse(await readFile(new URL('../data/reasoning-v1.json',import.meta.url),'utf8')));const a=[{bankId:old.id,questionId:old.questions[0].id,correct:true,confidence:'sure',at:now}];assert.equal(summary(old,a,now).seen,1);assert.equal(summary(bank,a,now).seen,0)});
+test('synthetic four profiles are separated by transfer and holdout scores',()=>{
+ const mk=(kind)=>kind==='beginner'?core.map((q,i)=>attempt(q,{correct:i%4===0,confidence:'unsure'})):kind==='guesser'?core.map((q,i)=>attempt(q,{correct:i%3===0,confidence:'guess'})):kind==='memorizer'?core.flatMap(q=>[attempt(q,{at:now-1000}),attempt(q)]):core.flatMap(q=>[attempt(q,{at:now-DAY}),attempt(q)]);
+ const results=Object.fromEntries(['beginner','guesser','memorizer','expert'].map(k=>[k,summary(bank,mk(k),now)]));
+ assert.ok(results.guesser.level<results.beginner.level);assert.ok(results.beginner.level<results.memorizer.level);assert.ok(results.memorizer.level<results.expert.level);assert.equal(results.expert.level,100);
+ const memorizerHold=hold.questions.map((q,i)=>({questionId:q.id,selected:i%3===0?q.answer:(q.answer+1)%q.options.length})),expertHold=hold.questions.map(q=>({questionId:q.id,selected:q.answer}));
+ assert.equal(assessmentResult(hold.questions,memorizerHold).accuracy,33);assert.equal(assessmentResult(hold.questions,expertHold).accuracy,100);
+ console.log('SIMULATED PROFILES',JSON.stringify(Object.fromEntries(Object.entries(results).map(([k,v])=>[k,v.level]))));
+});

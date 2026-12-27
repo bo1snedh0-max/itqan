@@ -4,7 +4,7 @@ The in-app editor creates a four-question, one-core-topic draft bank. For a larg
 
 Top-level fields: `version: 1`, unique nonempty `id`, nonempty `title`, optional `description`, `topics`, and `questions`.
 
-Topic: `{ "id": "concept-1", "title": "اسم المفهوم", "stage": "core" }`. Stage is `core` or `advanced`; at least one core topic is required.
+Topic: `{ "id": "concept-1", "title": "اسم المفهوم", "stage": "core", "keywords": ["مفهوم", "concept"] }`. Optional keywords guide local reflection suggestions. Stage is `core` or `advanced`; at least one core topic is required.
 
 Question example:
 
@@ -12,6 +12,7 @@ Question example:
 {
   "id": "q1",
   "topic": "concept-1",
+  "concept": "knowledge-transfer",
   "prompt": "حفظت تعريف مفهوم. أي مهمة تكشف فهماً أعمق؟",
   "options": ["تكرار التعريف", "تطبيقه على مثال جديد وشرح السبب"],
   "answer": 1,
@@ -27,7 +28,7 @@ Question example:
 }
 ```
 
-`answer` is **zero-based**. Options: 2–6. One nonempty explanation is required for every option. Difficulty: integer 1–3. Skills: `recall`, `understand`, `apply`, `analyze`. Review status: `draft` or `reviewed`. Use a new bank ID after changing content to keep progress attributable to the actual question version. IDs must be unique within the bank. `validateBank` is authoritative for v1 validation.
+`answer` is **zero-based**. Options: 2–6. One nonempty explanation is required for every option. Difficulty: integer 1–3. Skills: `recall`, `understand`, `apply`, `analyze`. Review status: `draft` or `reviewed`. Optional `concept` groups at least two distinct scenario items in the same topic; delayed success on a different item supports transfer. Older banks fall back to topic-level grouping. Use a new bank ID after changing content to keep progress attributable to the actual question version. IDs must be unique within the bank. `validateBank` is authoritative for v1 validation.
 
 Bank imports are rendered as text, not HTML. No external links or scripts in a bank are executed by the app. Source text can include a URL but is deliberately not converted to clickable HTML. Imported review labels are author-supplied claims; expert review is a repository governance process, not enforced by a local JSON field.
 

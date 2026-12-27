@@ -1,6 +1,6 @@
 # Question content license
 
-The original bundled question bank in `reasoning.json` is licensed under Creative Commons Attribution 4.0 International (CC BY 4.0).
+The original bundled question bank in `reasoning.json`, `reasoning-v1.json` and `readiness.json` is licensed under Creative Commons Attribution 4.0 International (CC BY 4.0).
 
 Attribution: **Itqan project — Rashed Alkaabi and contributors, 2026**. Generated with AI assistance; draft content, not independently reviewed.
 
