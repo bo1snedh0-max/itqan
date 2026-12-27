@@ -14,7 +14,7 @@ test('local HTTP + app event integration: upgrade, practice, reflection, transfe
  try{
   port=await new Promise((resolve,reject)=>{const timeout=realSetTimeout(()=>reject(Error('server startup timeout')),5000);server.stdout.on('data',d=>{const match=d.toString().match(/127\.0\.0\.1:(\d+)/);if(match&&Number(match[1])){clearTimeout(timeout);resolve(Number(match[1]));}});server.on('error',reject);server.once('exit',code=>{clearTimeout(timeout);reject(Error('server exited '+code));});});
   const base='http://127.0.0.1:'+port+'/';
-  for(const path of ['','src/app.mjs','src/core.mjs','src/reflection.mjs','src/style.css','data/reasoning.json','data/readiness.json','data/reasoning-v1.json'])assert.equal((await realFetch(base+path)).status,200,path);
+  for(const path of ['','study.html','sitemap.xml','src/app.mjs','src/core.mjs','src/reflection.mjs','src/style.css','data/reasoning.json','data/readiness.json','data/reasoning-v1.json'])assert.equal((await realFetch(base+path)).status,200,path);
   assert.equal((await realFetch(base+'.env')).status,403);
   assert.equal((await realFetch(base+'scripts/serve.mjs')).status,403);
   assert.deepEqual(await(await realFetch(base+'api/reflection/status')).json(),{available:false});

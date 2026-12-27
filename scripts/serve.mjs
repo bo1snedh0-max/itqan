@@ -6,7 +6,7 @@ import {aiConfig,analyzeReflection,validateReflectionRequest} from './ai-reflect
 const root=resolve(fileURLToPath(new URL('..',import.meta.url)));
 const arg=name=>{const i=process.argv.indexOf(name);return i>=0?process.argv[i+1]:undefined;};
 const port=Number(arg('--port')||process.env.PORT||4173),host=arg('--host')||'127.0.0.1';
-const types={'.html':'text/html; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.svg':'image/svg+xml','.md':'text/plain; charset=utf-8'};
+const types={'.html':'text/html; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.svg':'image/svg+xml','.md':'text/plain; charset=utf-8','.xml':'application/xml; charset=utf-8'};
 const config=['127.0.0.1','localhost','::1'].includes(host)?aiConfig():null;let inFlight=0;
 const json=(res,code,data)=>{res.writeHead(code,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(data));};
 async function readJson(req){const chunks=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>32768)throw new Error('Request too large');chunks.push(chunk);}return JSON.parse(Buffer.concat(chunks).toString('utf8'));}
@@ -27,7 +27,7 @@ const server=http.createServer(async(req,res)=>{try{
  if(!['GET','HEAD'].includes(req.method)){res.writeHead(405).end();return;}
  const path=resolve(root,'.'+pathname);
  // The local app serves only its runtime assets, not hidden files, server source or secrets.
- if(path!==root&&(!path.startsWith(root+sep)||!['index.html','icon.svg','src','data'].includes(path.slice(root.length+1).split(sep)[0])||path.slice(root.length+1).split(sep).some(p=>p.startsWith('.')))){res.writeHead(403).end();return;}
+ if(path!==root&&(!path.startsWith(root+sep)||!['index.html','study.html','sitemap.xml','icon.svg','src','data'].includes(path.slice(root.length+1).split(sep)[0])||path.slice(root.length+1).split(sep).some(p=>p.startsWith('.')))){res.writeHead(403).end();return;}
  const file=(await stat(path)).isDirectory()?resolve(path,'index.html'):path,content=await readFile(file);
  res.writeHead(200,{'Content-Type':types[extname(file)]||'application/octet-stream','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(req.method==='HEAD'?undefined:content);
  }catch{if(!res.headersSent)res.writeHead(404);res.end('Not found');}});server.listen(port,host,()=>console.log(`Itqan: http://${host}:${server.address().port} · optional AI ${config?'configured':'disabled'}`));

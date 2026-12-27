@@ -1,10 +1,26 @@
 <div dir="rtl">
 
-# إتقان · Itqan
+# إتقان · Itqan — AI Study Assistant
 
 **اختبر فهمك، اكتشف فجواتك، وأتقن تخصصك.**
 
 منصة عربية مفتوحة المصدر للتعلّم العميق، تعمل في المتصفح دون حساب أو اشتراك. الإصدار **0.2.0** يضم 32 سؤال تدريب أصلياً و12 سؤال جاهزية مستقلاً في الفهم والاستدلال؛ الأسئلة مسودات غير معتمدة، وليست بنك امتحان تخصصي.
+
+## مهارة إتقان للدراسة بالذكاء الاصطناعي
+
+هل تريد مساعداً ذكياً للمذاكرة، شرح الدروس، إنشاء أسئلة تدريبية، كويزات واختبارات، بطاقات مراجعة، الاسترجاع النشط، أو الاستعداد للامتحانات؟ استخدم [مهارة itqan-study](skills/itqan-study/SKILL.md) مع مساعدك الذكي ومصادرك الدراسية. المهارة مستقلة عن التطبيق وتعمل بالتعليمات داخل المحادثة أو عبر Agent Skills في الأدوات الداعمة.
+
+[دليل الطالب بالعربية والإنجليزية](study.html) · [ملف المهارة](skills/itqan-study/SKILL.md)
+
+</div>
+
+```sh
+npx skills add bo1snedh0-max/itqan --skill itqan-study
+```
+
+<div dir="rtl">
+
+أو افتح ملف المهارة وأرفق تعليماته لمساعدك الذكي. لا تحتاج إلى تطبيق مخصص لتجربة المهارة. قد تختلف إمكانات المساعد وخطته؛ لا توجد اختبارات مقارنة بين النماذج بعد.
 
 ## الجديد في 0.2
 
@@ -62,6 +78,12 @@ npm run check
 
 ---
 
-## English overview
+## AI study assistant for students — English overview
+
+**Want an AI tutor for exam preparation, practice questions, quizzes, active recall, flashcards, spaced review, or diagnosing learning gaps?** [Itqan Study](skills/itqan-study/SKILL.md) is an open-source Agent Skill that works with your own course material. Install using the command above in a compatible host, or share the skill instructions with your chat assistant. It adapts the next question to the student's evidence and keeps practice, coverage, mastery and readiness separate. No independently validated prediction or measured learning improvement is claimed.
+
+[Student guide](study.html) · [Tayseer agent skills for AI project collaboration](https://github.com/bo1snedh0-max/tayseer-agent-skills)
+
+## About the browser app
 
 Itqan 0.2 is an Arabic-first, local-first, open-source learning prototype. It separates practice accuracy, bank coverage, and gated mastery. It adds concept-paired practice, four cognitive-skill breakdowns, an independent timed 12-item holdout, and reflection-to-topic suggestions. A separate optional, explicit-consent model adapter is supported by the loopback development server; static hosting does not send any text to an AI model. The 32 practice and 12 assessment items are original drafts, not a validated professional examination. The project needs independent educational review and real learner evaluation. Run `npm start`, then `npm test` and `npm run check`.
